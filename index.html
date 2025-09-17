@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>낀세대 성장 허브 · MVP + 시뮬레이션</title>
+  <style>
+    :root{ --bg:#0b0f14;--card:#121822;--muted:#9fb0c3;--text:#e8f0ff;--brand:#ffd166;--brand-2:#56b3ff;--chip:#1a2230;--chip-on:#2a1d09;--danger:#ff6b6b;--border:#233045; --radius:16px;--shadow:0 10px 30px rgba(0,0,0,.35); }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Helvetica,Apple SD Gothic Neo,Noto Sans KR,Arial;background:linear-gradient(180deg,#0b0f14,#0b0f14 60%,#0f1420);color:var(--text)}
+    a{color:inherit}
+    .container{max-width:1100px;margin:0 auto;padding:20px}
+    header{position:sticky;top:0;background:rgba(11,15,20,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);z-index:10}
+    .h-wrap{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 0}
+    .logo{display:flex;gap:10px;align-items:center;font-weight:800}
+    .logo .mark{width:28px;height:28px;border-radius:8px;background:conic-gradient(from 120deg,var(--brand),var(--brand-2));box-shadow:0 0 0 2px rgba(255,255,255,.04)}
+    .search{flex:1;display:flex;gap:10px;align-items:center;margin:0 18px}
+    .search input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0e1520;color:#fff}
+    .stamp{font-size:14px;color:var(--muted)}
+
+    .hero{margin:26px 0 10px;background:linear-gradient(135deg,#121b2a,#0d1623);border:1px solid var(--border);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+    .hero h1{margin:0 0 6px;font-size:24px}
+    .hero p{margin:0;color:var(--muted)}
+
+    .chips,.rank-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .chip{padding:8px 12px;border-radius:999px;background:var(--chip);border:1px solid var(--border);color:#cfe4ff;font-size:14px;cursor:pointer}
+    .chip.active{background:var(--chip-on);border-color:#7a4c16;color:#ffe4b8}
+
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:18px 0}
+    select{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0e1520;color:#fff}
+
+    .section{margin:16px 0}
+    .section h2{font-size:18px;color:#d3e6ff;margin:6px 0 12px}
+
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    @media(max-width:920px){.cards{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:640px){.cards{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;position:relative;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+    .thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#172132,#0c2831);display:flex;align-items:center;justify-content:center;color:#b9d9ff}
+    .thumb small{opacity:.9}
+    .body{padding:12px 14px}
+    .title{margin:0 0 4px;font-weight:700}
+    .subtitle{margin:0;color:var(--muted);font-size:14px}
+    .meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    .pill{font-size:12px;padding:6px 8px;border-radius:999px;border:1px solid var(--border);color:#bcd0e6}
+    .cta{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+    .btn{padding:10px 12px;border-radius:12px;border:1px solid #7a4c16;background:#2a1d09;color:#ffe4b8;cursor:pointer}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .badge{position:absolute;top:10px;left:10px;background:#2a1d09;border:1px solid #7a4c16;color:#ffe4b8;padding:6px 8px;border-radius:10px;font-size:12px}
+    .badge.deadline{left:auto;right:10px;background:#2a2030;border-color:#50304d;color:#ffd2e9}
+
+    .slider{display:flex;gap:12px;overflow:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+    .slider .card{min-width:300px;scroll-snap-align:start}
+
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+    .modal.on{display:flex}
+    .modal-panel{width:min(820px,92vw);background:#0f1622;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid var(--border)}
+    .x{background:transparent;border:0;color:#a9bed6;font-size:22px;cursor:pointer}
+    .modal-body{padding:16px}
+    .detail-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:720px){.detail-list{grid-template-columns:1fr}}
+
+    .toast{position:fixed;bottom:18px;right:18px;background:#2a1d09;border:1px solid #7a4c16;color:#ffe4b8;padding:12px 14px;border-radius:12px;box-shadow:var(--shadow);display:none}
+    .toast.on{display:block}
+    .empty{padding:28px;border:1px dashed var(--border);border-radius:16px;color:var(--muted);text-align:center}
+    .hint{font-size:12px;color:var(--muted)}
+
+    /* Simulation UI */
+    .sim-hud{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .progress{height:8px;background:#1a2230;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-2));width:0%}
+    .scores{display:flex;gap:8px;flex-wrap:wrap}
+    .score{font-size:12px;border:1px solid var(--border);padding:6px 8px;border-radius:999px}
+    .timer{font-size:12px;color:#ffdca1}
+    .sim-scene{display:grid;grid-template-columns:220px 1fr;gap:12px;align-items:start;margin-top:8px}
+    @media(max-width:720px){.sim-scene{grid-template-columns:1fr}}
+    .scene-img{background:#101a2a;border:1px solid var(--border);border-radius:12px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#9fb0c3;font-size:12px}
+    .scene-text{color:#e6f0ff}
+    .evidence{margin-top:6px}
+    .evidence button{font-size:12px;padding:6px 8px;border-radius:10px;border:1px solid var(--border);background:#0e1520;color:#fff;cursor:pointer}
+    .evi-box{display:none;margin-top:8px;border:1px dashed var(--border);border-radius:12px;padding:10px}
+    .evi-item{display:inline-flex;align-items:center;justify-content:center;width:120px;height:80px;background:#0b1424;border:1px solid var(--border);border-radius:8px;margin:4px;color:#9fb0c3;font-size:11px}
+    .sim-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    @media(max-width:720px){.sim-opts{grid-template-columns:1fr}}
+    .opt{padding:12px;border:1px solid var(--border);border-radius:12px;background:#0d1522;cursor:pointer;color:#fff}
+    .opt:hover{outline:1px solid #7a4c16}
+    .feedback{margin-top:10px;color:#cfe4ff;font-size:14px}
+    .result-box{background:#0d1522;border:1px solid var(--border);padding:14px;border-radius:12px;margin-top:12px}
+    .inventory{display:flex;gap:6px;flex-wrap:wrap}
+    .inv{font-size:11px;border:1px solid var(--border);padding:4px 8px;border-radius:999px;color:#cfe4ff;background:#0e1520}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container h-wrap">
+      <div class="logo"><div class="mark"></div> 낀세대 성장 허브</div>
+      <div class="search"><input id="q" placeholder="상황/키워드 검색: 보고, 피드백, 코칭, 갈등, 위임…" /></div>
+      <div class="stamp" id="stampInfo">내 스탬프 · 0</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>리더십과 팔로워십, 그 사이에서 성장하는 당신에게 ✨</h1>
+      <p>선임·책임을 위한 <b>상황별 실전 카드 & 시뮬레이션</b> — 버튼만 눌러도 감이 옵니다.</p>
+      <div class="rank-chips" id="rankChips"></div>
+      <div class="chips" id="chipBar"></div>
+      <div class="hint">Tip: 직급과 주제를 함께 선택하면 더 정밀하게 추천돼요.</div>
+    </section>
+
+    <div class="toolbar">
+      <div style="color:var(--muted)">🧭 상황별 보기
+        <select id="scenarioSel" style="margin-left:8px">
+          <option value="">전체</option>
+          <option value="first1on1">후배 첫 1:1</option>
+          <option value="bluf">상사에게 BLUF 보고</option>
+          <option value="conflict">갈등 중재 10분 프로토콜</option>
+          <option value="feedback">SBI 피드백</option>
+          <option value="delegation">위임(Delegation) 매트릭스</option>
+        </select>
+      </div>
+      <label><span style="font-size:14px;color:var(--muted);margin-right:6px">정렬</span>
+        <select id="sortSel"><option value="popular">인기순</option><option value="new">최신순</option><option value="level">난이도</option></select>
+      </label>
+    </div>
+
+    <section class="section" id="todaySec">
+      <h2>바로 써먹는 카드 · 오늘의 TOP</h2>
+      <div class="slider" id="todaySlider"></div>
+    </section>
+
+    <section class="section">
+      <h2>상황별 실전 카드</h2>
+      <div id="cards" class="cards"></div>
+      <div id="empty" class="empty" style="display:none">조건에 맞는 카드가 없어요. 직급/주제를 1~2개만 선택하거나 검색어를 줄여보세요.</div>
+    </section>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="modal-panel">
+      <div class="modal-head"><div style="font-weight:700" id="mTitle">카드 제목</div><button class="x" id="mClose" aria-label="닫기">×</button></div>
+      <div class="modal-body">
+        <p id="mSub" style="color:var(--muted);margin-top:0">한줄 요약</p>
+        <div class="detail-list" id="mDetail"></div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn" id="mCopy">템플릿 복사</button>
+          <button class="btn" id="mSim">시뮬레이션 시작</button>
+          <button class="btn" id="mSave">즐겨찾기</button>
+          <div class="pill" id="mMeta"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="simModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div style="font-weight:700" id="sTitle">시뮬레이션</div>
+        <button class="x" id="sClose" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="sim-hud">
+          <div style="flex:1">
+            <div class="progress"><div class="bar" id="sBar"></div></div>
+            <div id="sStepTxt" class="hint" style="margin-top:6px">1/5 · <span class="timer" id="sTimer">05:00</span></div>
+          </div>
+          <div>
+            <div class="inventory" id="sInv"></div>
+            <div class="scores" id="sScores"></div>
+          </div>
+        </div>
+        <div class="sim-scene">
+          <div class="scene-img" id="sImg">이미지</div>
+          <div class="scene-text">
+            <div id="sQ" class="sim-q">질문</div>
+            <div class="evidence">
+              <button id="eviBtn">증거 보기</button>
+              <div class="evi-box" id="eviBox"></div>
+            </div>
+          </div>
+        </div>
+        <div class="sim-opts"><button class="opt" id="optA"></button><button class="opt" id="optB"></button></div>
+        <div class="feedback" id="sFB"></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="prevBtn">이전</button><button class="btn" id="nextBtn">다음</button><button class="btn" id="finishBtn" style="display:none">결과 보기</button></div>
+        <div id="sResult" class="result-box" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">첫 방문 환영 🎉 스탬프 1개 적립!</div>
+
+<script>
+// ===== 데이터 =====
+const DATA=[
+  {id:"202510_first1on1",title:"후배 첫 1:1 오프너",subtitle:"30분 스크립트 · 신뢰형성 질문 8",ranks:["선임","책임"],tags:["후배육성","코칭","1on1"],level:"초급",time:10,popular:92,scenario:"first1on1",template:`[인트로] 오늘 30분, 너의 목표/장애물/도움 필요 지점을 듣고 싶어.\n[질문] 1) 이번 주 가장 자랑스러운 일? 2) 막힌 지점? 3) 내가 도울 수 있는 1가지?\n[약속] 다음 1주 To‑One: ( )`},
+  {id:"202510_bluf_report",title:"상사 보고: BLUF 3단",subtitle:"Bottom‑Line → 이유 3 → 요청 1",ranks:["선임","책임"],tags:["보고","팔로워십","커뮤니케이션"],level:"초급",time:5,popular:95,scenario:"bluf",template:`[결론] ~를 위해 A안을 제안합니다.\n[근거3] a) 위험/비용, b) 일정, c) 품질\n[요청] 금일 17시 승인 여부 부탁드립니다.`},
+  {id:"202510_sbi_feedback",title:"피드백 SBI 카드",subtitle:"Situation‑Behavior‑Impact + Request",ranks:["선임","책임"],tags:["피드백","리더십","후배육성"],level:"초급",time:5,popular:88,scenario:"feedback",template:`[S] 어제 데일리(10:00)\n[B] 이슈 요약 없이 해결책부터 공유했어\n[I] 팀이 원인 파악에 20분 추가로 소요됐어\n[R] 다음엔 '현상→원인→대안' 순서로 1분 요약해줄래?`},
+  {id:"202510_conflict_mediator",title:"갈등 중재 10분 프로토콜",subtitle:"듣기→정리→공통목표→옵션→합의",ranks:["책임"],tags:["갈등조정","리더십"],level:"중급",time:10,popular:84,scenario:"conflict",template:`1) 각자 2분: 사실만\n2) 1분: 서로 요약해보기\n3) 공통목표 1문장 작성\n4) 옵션 브레인스토밍 3개\n5) 다음 행동 약속(누가/언제/무엇)`},
+  {id:"202510_delegation",title:"위임 매트릭스(4단계)",subtitle:"지시→제안→승인 후 실행→완전 위임",ranks:["책임"],tags:["위임","리더십","후배육성"],level:"중급",time:7,popular:80,scenario:"delegation",template:`레벨1: 방법까지 지시\n레벨2: 본인이 안 제안→검토\n레벨3: 먼저 실행→사후 승인\n레벨4: 완전 위임(지표 합의)`},
+  {id:"202510_kickoff_report",title:"프로젝트 킥오프 보고 6슬라이드",subtitle:"목표·범위·역할·일정·리스크·요청",ranks:["선임","책임"],tags:["보고","커뮤니케이션"],level:"초중급",time:15,popular:86,scenario:"bluf",template:`S1 목표/성공기준\nS2 범위/비범위\nS3 R&R\nS4 일정/마일스톤\nS5 리스크/완화\nS6 의사결정·요청`}
+];
+
+const RANKS=["선임","책임"];
+const TAGS=["후배육성","리더십","팔로워십","보고","피드백","갈등조정","위임","코칭","커뮤니케이션","1on1"];
+
+// ===== 시뮬레이션 정의 (이미지/evidence/인벤토리) =====
+const SIMS={
+  bluf:{
+    title:"상사에게 장애 이슈를 BLUF로 보고하기",
+    metrics:["명확성","신뢰","자율성"],
+    steps:[
+      {q:"장애가 발생했음을 감지했다! 10분 뒤 팀 스탠드업 전, 우선 무엇을 할까?", img:"[대시보드 경고]", evidence:["에러율 그래프","배포 이력"], A:{label:"인시던트 채널 개설 + 1문장 BLUF 알림", fb:"좋아요. 빠르게 상황을 공유해 리더의 주의를 확보했습니다.", delta:{"명확성":10,"자율성":5}, inv:["채널 개설","1문장 BLUF"]}, B:{label:"원인 찾기부터, 보고는 나중에", fb:"핵심 알림이 늦어져 리스크가 커질 수 있어요.", delta:{"명확성":-8}}},
+      {q:"첫 확인 포인트를 고르자", img:"[상태 그래프]", evidence:["오류율 4%p↑","직전 핫픽스"], A:{label:"고객 영향/에러율 → 배포 이력", fb:"신뢰를 높이는 순서입니다.", delta:{"신뢰":12}, inv:["에러율 4%p↑","직전 핫픽스"]}, B:{label:"코드부터 디버깅", fb:"근거가 약해 보일 수 있어요.", delta:{"신뢰":-6}}},
+      {q:"상사 DM 오프닝 톤은?", img:"[상사 DM]", evidence:["알림 초안"], A:{label:"결론 먼저(BLUF)", fb:"청취 집중도가 올라갑니다.", delta:{"명확성":15,"신뢰":5}}, B:{label:"배경부터 상세", fb:"핵심이 흐려져요.", delta:{"명확성":-10}}},
+      {q:"대안은 어떻게 제시할까?", img:"[롤백/핫픽스]", evidence:["롤백 계획 체크리스트"], A:{label:"A/B 옵션 + 권고안(A: 롤백)", fb:"자율성과 책임감을 보여줍니다.", delta:{"자율성":15,"신뢰":5}, inv:["권고안 A: 롤백"]}, B:{label:"어떻게 할까요?", fb:"결정 전가로 들립니다.", delta:{"자율성":-12}}},
+      {q:"요청은 어떻게 마무리할까?", img:"[시계/캘린더]", evidence:["17시 마감"], A:{label:"오늘 17시 승인, 미응답 시 A안 진행", fb:"실행 가능성을 높입니다.", delta:{"명확성":15,"자율성":5}}, B:{label:"기한 미명시", fb:"우선순위가 모호합니다.", delta:{"명확성":-10}}}
+    ],
+    rubric:[
+      {min:80,tag:"BLUF 챔피언",desc:"결론·근거·요청이 선명합니다. 사후 리포트로 신뢰를 누적하세요."},
+      {min:60,tag:"균형형 보고자",desc:"핵심은 잡았습니다. 기한/형태를 더 또렷하게!"},
+      {min:-999,tag:"상세형 보고자",desc:"정보는 충분, 요약이 약합니다. 결론→이유3→요청 순서를 습관화해보세요."}
+    ],
+    template:"[결론] 롤백 권고\n[이유3] 비용/일정/품질 리스크\n[요청] 오늘 17:00 승인(미응답 시 롤백)\n[맥락] 분기 CS<1% 목표 연계"
+  },
+  first1on1:{
+    title:"후배 첫 1:1: 신뢰·성장 세팅",
+    metrics:["신뢰","집중","성장"],
+    steps:[
+      {q:"첫 1:1 직전, 분위기를 어떻게 여는 게 좋을까?", img:"[회의실 사진]", evidence:["아젠다 초안"], A:{label:"심리적 안전 선언 + 목적 공유", fb:"안전감이 대화를 엽니다.", delta:{"신뢰":15}}, B:{label:"업무 점검부터 시작", fb:"경직될 수 있어요.", delta:{"신뢰":-8}}},
+      {q:"아젠다는 어떻게 잡을까?", img:"[화이트보드]", evidence:["성과/장애물/지원요청"], A:{label:"성과·장애물·지원요청 3축", fb:"대화가 구조화됩니다.", delta:{"집중":12}, inv:["아젠다3"]}, B:{label:"즉흥 주제", fb:"산만해질 수 있어요.", delta:{"집중":-8}}},
+      {q:"질문 스타일 선택", img:"[질문 카드]", evidence:["개방형 샘플 8"] , A:{label:"개방형 질문 3종", fb:"주인의식과 탐색을 돕습니다.", delta:{"성장":12,"신뢰":5}}, B:{label:"예/아니오 질문", fb:"성찰이 줄어요.", delta:{"성장":-8}}},
+      {q:"약속은 어떻게 설계할까?", img:"[체크리스트]", evidence:["To‑One 예시"], A:{label:"1주 To‑One(작은 한 가지)", fb:"행동으로 연결됩니다.", delta:{"성장":10}, inv:["To‑One"]}, B:{label:"막연한 다짐", fb:"실행력이 떨어져요.", delta:{"성장":-6}}},
+      {q:"팔로업을 고정하자", img:"[캘린더 초대]", evidence:["다음 1:1 초대"], A:{label:"다음 일정+체크 기준 합의", fb:"루틴이 신뢰를 만듭니다.", delta:{"신뢰":8,"집중":6}}, B:{label:"다음에 보자", fb:"끊기는 경험이 됩니다.", delta:{"신뢰":-6}}}
+    ],
+    rubric:[
+      {min:80,tag:"1:1 코치",desc:"신뢰·집중·성장을 균형 있게 설계했습니다."},
+      {min:60,tag:"성장 파트너",desc:"틀은 좋습니다. 질문의 질을 한 단계만 끌어올려보세요."},
+      {min:-999,tag:"체크인 진행자",desc:"루틴과 작은 약속부터 정교화해보세요."}
+    ],
+    template:"[인트로] 오늘 30분, 목표/장애물/지원 필요를 듣고 싶어.\n[질문] 이번 주 가장 자랑스러운 일? 막힌 지점? 내가 도울 1가지?\n[약속] 다음 1주 To‑One: ( ) — 다음 1:1에서 체크"
+  }
+};
+
+// ===== 상태 & 유틸 =====
+let state={q:"",ranks:new Set(),tags:new Set(),sort:"popular",scenario:""};
+const $=sel=>document.querySelector(sel);
+function el(t,a={},...c){const n=document.createElement(t);Object.entries(a).forEach(([k,v])=>{if(k==="class")n.className=v;else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)n.setAttribute(k,v);});c.forEach(x=>n.append(x&&x.nodeType?x:document.createTextNode(x!=null?x:"")));return n;}
+
+function renderChips(){
+  const rbar=$("#rankChips"); rbar.innerHTML="";
+  ["선임","책임"].forEach(t=>{ const on=state.ranks.has(t); rbar.append(el("button",{class:"chip"+(on?" active":""), onclick:()=>{ on?state.ranks.delete(t):state.ranks.add(t); render(); }}, `#${t}`)); });
+  const bar=$("#chipBar"); bar.innerHTML="";
+  TAGS.forEach(t=>{ const on=state.tags.has(t); bar.append(el("button",{class:"chip"+(on?" active":""), onclick:()=>{ on?state.tags.delete(t):state.tags.add(t); render(); }}, `#${t}`)); });
+}
+
+function passFilter(item){
+  const q=state.q.trim().toLowerCase();
+  const hitQ=!q||[item.title,item.subtitle,(item.tags||[]).join(" "),(item.ranks||[]).join(" ")].join(" ").toLowerCase().includes(q);
+  const rankOk=state.ranks.size===0||[...state.ranks].some(r=> (item.ranks||[]).includes(r));
+  const tagOk =state.tags.size===0 ||[...state.tags].every(tag=> (item.tags||[]).includes(tag));
+  const scenOk=!state.scenario||item.scenario===state.scenario;
+  return hitQ&&rankOk&&tagOk&&scenOk;
+}
+
+function sortItems(list){ const s=state.sort; const L=[...list];
+  if(s==="popular") L.sort((a,b)=>b.popular-a.popular);
+  else if(s==="new") L.sort((a,b)=> b.id.localeCompare(a.id));
+  else if(s==="level"){ const ord={"초급":1,"초중급":2,"중급":3}; L.sort((a,b)=> (ord[a.level]||9)-(ord[b.level]||9)); }
+  return L;
+}
+
+function ddayLabel(min){ return `${min}분 읽기`; }
+
+function card(item){
+  const c=el("div",{class:"card"});
+  const hot=item.popular>=90? el("div",{class:"badge"},"인기") : null;
+  const dl =el("div",{class:"badge deadline"}, ddayLabel(item.time));
+  const t  =el("div",{class:"thumb"}, el("small",{},"상황 카드"));
+  const meta=el("div",{class:"meta"},
+    el("span",{class:"pill"}, item.level),
+    el("span",{class:"pill"}, (item.ranks||[]).join("·")),
+    ...(item.tags||[]).slice(0,3).map(x=> el("span",{class:"pill"}, `#${x}`))
+  );
+  const btns=el("div",{class:"cta"},
+    el("div",{style:"color:var(--muted);font-size:12px"}, `인기지수 ${item.popular}`),
+    el("div",{},
+      el("button",{class:"btn", onclick:()=> openModal(item)}, "템플릿 보기"),
+      el("button",{class:"btn", style:"margin-left:8px", onclick:()=> startSimulation(item)}, "시뮬레이션 시작")
+    )
+  );
+  c.append(t); if(hot) c.append(hot); c.append(dl);
+  c.append(el("div",{class:"body"},
+    el("h3",{class:"title"}, item.title),
+    el("p",{class:"subtitle"}, item.subtitle),
+    meta,
+    btns
+  ));
+  return c;
+}
+
+function render(){
+  const list = sortItems(DATA.filter(passFilter));
+  const wrap = $("#cards"); wrap.innerHTML=""; list.forEach(x=> wrap.append(card(x)));
+  $("#empty").style.display = list.length?"none":"block";
+  // TOP 고정: 지정 ID 순서로만 표시
+  const TOP_IDS=["202510_bluf_report","202510_first1on1","202510_delegation"];
+  const top = TOP_IDS.map(id=> DATA.find(d=>d.id===id)).filter(Boolean);
+  const slider=$("#todaySlider"); slider.innerHTML=""; top.forEach(x=> slider.append(card(x)));
+}
+
+// ===== 상세 모달 =====
+function openModal(item){
+  $("#modal").classList.add("on");
+  $("#mTitle").textContent = item.title;
+  $("#mSub").textContent   = item.subtitle;
+  $("#mMeta").textContent  = `${(item.ranks||[]).join("·")} · ${item.level} · ${ddayLabel(item.time)}`;
+  const d=$("#mDetail"); d.innerHTML="";
+  d.append(
+    el("div",{class:"pill"}, `주제: ${(item.tags||[]).map(t=>"#"+t).join(" ")}`),
+    el("div",{class:"pill"}, `시나리오: ${item.scenario}`),
+    el("div",{class:"pill"}, "TIP: 카피해서 나의 상황에 맞게 10%만 수정하기")
+  );
+  d.append(el("pre",{style:"grid-column:1/-1;background:#0c1420;padding:12px;border-radius:12px;white-space:pre-wrap"}, item.template));
+  $("#mCopy").onclick = ()=>{ navigator.clipboard.writeText(item.template); toast("템플릿이 복사되었습니다"); addStamp(1); };
+  $("#mSave").onclick = ()=>{ saveFav(item.id); toast("즐겨찾기에 저장!"); };
+  $("#mSim").onclick  = ()=>{ $("#modal").classList.remove("on"); startSimulation(item); };
+}
+
+$("#mClose").onclick = ()=> $("#modal").classList.remove("on");
+$("#modal").addEventListener("click", e=>{ if(e.target.id==="modal") e.currentTarget.classList.remove("on"); });
+
+// ===== 시뮬레이션 엔진 =====
+let sim=null; // {id, def, idx, metrics:{}, history:[], inv:Set, timer}
+let timerId=null; let timeLeft=0; // seconds
+function startSimulation(item){
+  const def = SIMS[item.scenario];
+  if(!def){ toast("이 카드에는 시뮬레이션이 없습니다"); return; }
+  sim = { id:item.scenario, def, idx:0, metrics:Object.fromEntries(def.metrics.map(m=>[m,0])), history:[], inv:new Set() };
+  timeLeft = 5*60; // 5분 가상 타이머
+  $("#simModal").classList.add("on");
+  $("#sTitle").textContent = `${def.title}`;
+  startTimer();
+  renderSimStep();
+}
+
+function startTimer(){ clearInterval(timerId); updateTimerText(); timerId=setInterval(()=>{ if(timeLeft>0){ timeLeft--; updateTimerText(); } }, 1000); }
+function stopTimer(){ clearInterval(timerId); }
+function updateTimerText(){ const m=String(Math.floor(timeLeft/60)).padStart(2,'0'); const s=String(timeLeft%60).padStart(2,'0'); $("#sTimer").textContent=`${m}:${s}`; }
+
+function renderSimHUD(){
+  const total = sim.def.steps.length; const cur = sim.idx+1;
+  $("#sStepTxt").innerHTML = `${cur}/${total} · <span class="timer" id="sTimer">${$("#sTimer").textContent}</span>`;
+  const pct = Math.round((cur-1)/total*100);
+  $("#sBar").style.width = pct+"%";
+  const sWrap = $("#sScores"); sWrap.innerHTML="";
+  sim.def.metrics.forEach(k=> sWrap.append(el("div",{class:"score"}, `${k}: ${sim.metrics[k]}`)));
+  const invWrap=$("#sInv"); invWrap.innerHTML=""; sim.inv.forEach(v=> invWrap.append(el("div",{class:"inv"}, v)));
+}
+
+function applyDelta(delta){ for(const k in delta){ sim.metrics[k]=(sim.metrics[k]||0)+delta[k]; } }
+
+function renderSimStep(){
+  renderSimHUD();
+  const step = sim.def.steps[sim.idx];
+  // 장면 업데이터
+  $("#sImg").textContent = step.img || '이미지';
+  $("#sQ").textContent = step.q;
+  const eviBox=$("#eviBox"); eviBox.innerHTML=""; (step.evidence||[]).forEach(name=> eviBox.append(el("div",{class:"evi-item"}, name)));
+  $("#eviBox").style.display="none";
+  $("#eviBtn").onclick=()=>{ const box=$("#eviBox"); box.style.display = (box.style.display==='none')?'block':'none'; };
+
+  $("#sFB").textContent = "";
+  $("#sResult").style.display = "none";
+  $("#finishBtn").style.display = (sim.idx===sim.def.steps.length-1)?"inline-block":"none";
+  $("#nextBtn").style.display   = (sim.idx<sim.def.steps.length-1)?"inline-block":"none";
+  $("#prevBtn").disabled = sim.idx===0;
+  const bind = (choice)=>{
+    const pick = choice==='A'? step.A : step.B;
+    applyDelta(pick.delta||{});
+    (pick.inv||[]).forEach(x=> sim.inv.add(x));
+    sim.history.push({idx:sim.idx, choice, delta:pick.delta});
+    $("#sFB").textContent = pick.fb + scoreArrow(pick.delta);
+    renderSimHUD();
+    addStamp(1);
+  };
+  $("#optA").textContent = `A) ${step.A.label}`;
+  $("#optB").textContent = `B) ${step.B.label}`;
+  $("#optA").onclick = ()=> bind('A');
+  $("#optB").onclick = ()=> bind('B');
+}
+
+function scoreArrow(delta){ const sum = Object.values(delta||{}).reduce((a,b)=>a+b,0); return sum>=0?"  ▲":"  ▼"; }
+function simPrev(){ if(sim.idx>0){ sim.idx--; renderSimStep(); }}
+function simNext(){ if(sim.idx<sim.def.steps.length-1){ sim.idx++; renderSimStep(); }}
+function simFinish(){
+  const total = Object.values(sim.metrics).reduce((a,b)=>a+b,0);
+  const r = sim.def.rubric.find(x=> total>=x.min);
+  const box = $("#sResult"); box.style.display = "block";
+  box.innerHTML = `<b>결과: ${r.tag}</b><br>${r.desc}<br><br><b>점수</b> — ${sim.def.metrics.map(m=> m+": "+sim.metrics[m]).join(" · ")}`;
+  box.innerHTML += `<br><br><b>인벤토리</b> — ${[...sim.inv].join(', ') || '없음'}`;
+  box.innerHTML += `<br><br><b>현장 문장 템플릿</b><pre style="white-space:pre-wrap">${sim.def.template}</pre>`;
+  addStamp(2);
+}
+$("#prevBtn").onclick = simPrev;
+$("#nextBtn").onclick = simNext;
+$("#finishBtn").onclick = simFinish;
+$("#sClose").onclick = ()=> { stopTimer(); $("#simModal").classList.remove("on"); };
+$("#simModal").addEventListener("click", e=>{ if(e.target.id==="simModal"){ stopTimer(); e.currentTarget.classList.remove("on"); } });
+
+// ===== 스탬프/즐겨찾기 =====
+function getStamp(){ return Number(localStorage.getItem("stamp")||0) }
+function setStamp(v){ localStorage.setItem("stamp", String(v)); $("#stampInfo").textContent = `내 스탬프 · ${v}`; }
+function addStamp(n){ setStamp(getStamp()+n); }
+function saveFav(id){ const k="fav"; const val = JSON.parse(localStorage.getItem(k)||"[]"); if(!val.includes(id)) val.push(id); localStorage.setItem(k, JSON.stringify(val)); }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); setTimeout(()=> t.classList.remove("on"), 2000); }
+
+// ===== 이벤트 =====
+$("#q").addEventListener("input", e=>{ state.q=e.target.value; render(); });
+$("#sortSel").addEventListener("change", e=>{ state.sort=e.target.value; render(); });
+$("#scenarioSel").addEventListener("change", e=>{ state.scenario=e.target.value; render(); });
+
+// ===== init =====
+(function init(){
+  renderChips();
+  setStamp(getStamp());
+  const seen = localStorage.getItem("welcome");
+  if(!seen){ addStamp(1); toast("첫 방문 환영 🎉 스탬프 1개 적립!"); localStorage.setItem("welcome","1"); }
+  render();
+})();
+</script>
+</body>
+</html>
